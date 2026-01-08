@@ -1,0 +1,1324 @@
+<!doctype html>
+<html lang="en">
+   <head>
+      <meta charset="UTF-8" />
+      <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+      <title>TYCN | Trade Everything. One Balance.</title>
+      <meta
+         name="description"
+         content="Deposit once. Trade stocks, crypto, real estate, and more with one click."
+      />
+
+      <!-- Fonts -->
+      <link rel="preconnect" href="https://fonts.googleapis.com" />
+      <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+      <link
+         href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;800&family=Space+Grotesk:wght@500;700&display=swap"
+         rel="stylesheet"
+      />
+
+      <style>
+         :root {
+            --bg-color: #050505;
+            --surface-color: #121212;
+            --surface-highlight: #1e1e1e;
+            --text-primary: #ffffff;
+            --text-secondary: #a0a0a0;
+            --accent-green: #00e088;
+            --accent-green-dim: #004d2e;
+            --accent-blue: #3b82f6;
+            --border-color: #333333;
+            --glass: rgba(18, 18, 18, 0.6);
+         }
+
+         * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-font-smoothing: antialiased;
+         }
+
+         body {
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+            width: 100vw;
+         }
+
+         /* 3D Canvas Layer */
+         #canvas-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100vh;
+            z-index: 0;
+            pointer-events: all; /* Allows interacting with 3D objects */
+         }
+
+         /* UI Layer */
+         #ui-layer {
+            position: relative;
+            z-index: 10;
+            pointer-events: none; /* Let clicks pass through empty spaces */
+         }
+
+         .pointer-events-auto {
+            pointer-events: auto;
+         }
+
+         /* Typography */
+         h1,
+         h2,
+         h3,
+         h4 {
+            font-family: 'Space Grotesk', sans-serif;
+            letter-spacing: -0.03em;
+            line-height: 1.1;
+         }
+
+         .hero-title {
+            font-size: clamp(3.5rem, 8vw, 7rem);
+            font-weight: 700;
+            background: linear-gradient(to right, #fff, #a0a0a0);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+         }
+
+         .section-title {
+            font-size: clamp(2.5rem, 5vw, 4rem);
+            margin-bottom: 1.5rem;
+         }
+
+         p {
+            font-size: 1.125rem;
+            line-height: 1.6;
+            color: var(--text-secondary);
+         }
+
+         /* Navigation */
+         nav {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            padding: 1.5rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 100;
+            background: rgba(5, 5, 5, 0);
+            transition:
+               background 0.3s ease,
+               border-bottom 0.3s ease,
+               padding 0.3s ease;
+            backdrop-filter: blur(0px);
+         }
+
+         nav.scrolled {
+            background: rgba(5, 5, 5, 0.85);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 1rem 2rem;
+         }
+
+         .nav-logo {
+            font-family: 'Space Grotesk', sans-serif;
+            font-weight: 700;
+            font-size: 1.5rem;
+            color: white;
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+         }
+
+         .nav-links {
+            display: none;
+         }
+
+         @media (min-width: 768px) {
+            .nav-links {
+               display: flex;
+               gap: 2rem;
+            }
+         }
+
+         .nav-link {
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-size: 0.95rem;
+            transition: color 0.2s;
+         }
+
+         .nav-link:hover,
+         .nav-link.active {
+            color: white;
+         }
+
+         /* Buttons */
+         .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0.8rem 1.6rem;
+            border-radius: 9999px;
+            font-weight: 600;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            text-decoration: none;
+            border: 1px solid transparent;
+         }
+
+         .btn-primary {
+            background-color: var(--text-primary);
+            color: var(--bg-color);
+         }
+
+         .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(255, 255, 255, 0.3);
+         }
+
+         .btn-secondary {
+            background: transparent;
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+         }
+
+         .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.1);
+            border-color: white;
+         }
+
+         .btn-accent {
+            background-color: var(--accent-green);
+            color: black;
+         }
+
+         .btn-accent:hover {
+            background-color: #00ff9d;
+            box-shadow: 0 0 15px rgba(0, 224, 136, 0.4);
+         }
+
+         /* Layout Utility */
+         .container {
+            max-width: 1280px;
+            margin: 0 auto;
+            padding: 0 2rem;
+            width: 100%;
+         }
+
+         section {
+            position: relative;
+            padding: 6rem 0;
+            min-height: 80vh;
+            display: flex;
+            align-items: center;
+         }
+
+         .hero-section {
+            min-height: 100vh;
+            align-items: center;
+            padding-top: 8rem;
+         }
+
+         /* Hero Specifics */
+         .hero-content {
+            max-width: 650px;
+            position: relative;
+            z-index: 2;
+         }
+
+         .hero-subhead {
+            font-size: 1.5rem;
+            margin: 1.5rem 0 2.5rem;
+            color: var(--text-secondary);
+            font-weight: 300;
+         }
+
+         .trusted-bar {
+            margin-top: 3rem;
+            padding-top: 1.5rem;
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            gap: 2rem;
+            align-items: center;
+            flex-wrap: wrap;
+         }
+
+         .trusted-logo {
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: #555;
+            text-transform: uppercase;
+         }
+
+         /* Product Shelf */
+         .shelf-container {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 4rem;
+         }
+
+         @media (min-width: 900px) {
+            .shelf-container {
+               grid-template-columns: 1fr 1fr;
+            }
+         }
+
+         .shelf-controls {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+         }
+
+         .shelf-btn {
+            background: var(--surface-color);
+            border: 1px solid var(--border-color);
+            padding: 1.5rem;
+            border-radius: 1rem;
+            text-align: left;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+         }
+
+         .shelf-btn:hover {
+            border-color: var(--text-secondary);
+         }
+
+         .shelf-btn.active {
+            background: var(--surface-highlight);
+            border-color: var(--accent-green);
+         }
+
+         .shelf-btn h3 {
+            font-size: 1.25rem;
+            margin-bottom: 0.5rem;
+            color: white;
+         }
+
+         .shelf-btn span {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+         }
+
+         /* Terminal Preview */
+         .terminal-card {
+            background: rgba(18, 18, 18, 0.85);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--border-color);
+            border-radius: 1.5rem;
+            overflow: hidden;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+            width: 100%;
+            max-width: 900px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 250px 1fr 300px;
+            min-height: 500px;
+         }
+
+         @media (max-width: 900px) {
+            .terminal-card {
+               grid-template-columns: 1fr;
+            }
+            .terminal-sidebar,
+            .terminal-actions {
+               display: none;
+            }
+         }
+
+         .terminal-sidebar {
+            background: #0f0f0f;
+            padding: 1.5rem;
+            border-right: 1px solid var(--border-color);
+         }
+
+         .watchlist-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 1rem 0;
+            border-bottom: 1px solid #222;
+            cursor: pointer;
+         }
+
+         .watchlist-item:hover {
+            opacity: 0.8;
+         }
+         .ticker {
+            font-weight: 700;
+         }
+         .price.up {
+            color: var(--accent-green);
+         }
+         .price.down {
+            color: #ff4d4d;
+         }
+
+         .terminal-main {
+            padding: 2rem;
+            display: flex;
+            flex-direction: column;
+         }
+
+         .chart-placeholder {
+            flex-grow: 1;
+            background: linear-gradient(180deg, rgba(0, 224, 136, 0.1) 0%, rgba(0, 0, 0, 0) 100%);
+            border-bottom: 2px solid var(--accent-green);
+            position: relative;
+            margin: 2rem 0;
+            border-radius: 4px;
+         }
+
+         .terminal-actions {
+            background: #0f0f0f;
+            padding: 2rem;
+            border-left: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            gap: 1.5rem;
+         }
+
+         .input-group label {
+            display: block;
+            color: var(--text-secondary);
+            font-size: 0.8rem;
+            margin-bottom: 0.5rem;
+            text-transform: uppercase;
+         }
+
+         .input-box {
+            background: #222;
+            border: 1px solid #333;
+            color: white;
+            padding: 1rem;
+            border-radius: 0.5rem;
+            width: 100%;
+            font-size: 1.2rem;
+            font-family: 'Space Grotesk', monospace;
+         }
+
+         /* Portfolio */
+         .portfolio-display {
+            text-align: center;
+            margin-bottom: 4rem;
+         }
+
+         .balance {
+            font-size: clamp(3rem, 6vw, 6rem);
+            font-weight: 800;
+            font-family: 'Space Grotesk', sans-serif;
+            color: white;
+            margin-bottom: 1rem;
+         }
+
+         .balance-label {
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            font-size: 0.9rem;
+         }
+
+         .chip-container {
+            display: flex;
+            justify-content: center;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+            margin-top: 2rem;
+         }
+
+         .chip {
+            background: #222;
+            padding: 0.5rem 1rem;
+            border-radius: 100px;
+            font-size: 0.9rem;
+            color: #ccc;
+            border: 1px solid transparent;
+         }
+
+         .chip.active {
+            border-color: var(--accent-green);
+            color: white;
+         }
+
+         /* Steps */
+         .steps-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+         }
+
+         .step-card {
+            background: var(--surface-color);
+            padding: 2.5rem;
+            border-radius: 1.5rem;
+            border: 1px solid var(--border-color);
+         }
+
+         .step-num {
+            width: 40px;
+            height: 40px;
+            background: var(--surface-highlight);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            margin-bottom: 1.5rem;
+            color: var(--accent-green);
+         }
+
+         /* Footer/Legal */
+         footer {
+            padding: 4rem 2rem;
+            border-top: 1px solid var(--border-color);
+            background: #020202;
+            text-align: center;
+         }
+
+         .legal-text {
+            color: #444;
+            font-size: 0.75rem;
+            max-width: 600px;
+            margin: 0 auto;
+            line-height: 1.5;
+         }
+
+         /* Scroll Progress */
+         .scroll-progress {
+            position: fixed;
+            top: 0;
+            left: 0;
+            height: 3px;
+            background: var(--accent-green);
+            z-index: 1000;
+            width: 0%;
+         }
+
+         /* Utilities */
+         .hidden-details {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease;
+         }
+
+         .hidden-details.open {
+            max-height: 100px;
+         }
+
+         .text-accent {
+            color: var(--accent-green);
+         }
+         .text-gradient {
+            background: linear-gradient(135deg, #fff, #999);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+         }
+
+         /* Mobile adjustments for 3D layout */
+         @media (max-width: 768px) {
+            .hero-section {
+               padding-top: 6rem;
+               align-items: flex-start;
+            }
+            .hero-content {
+               margin-top: 2rem;
+            }
+            #canvas-container {
+               opacity: 0.4; /* Fade 3D on mobile to make text readable */
+            }
+         }
+      </style>
+   </head>
+   <body>
+      <!-- 3D Canvas Background -->
+      <div id="canvas-container"></div>
+      <div class="scroll-progress" id="progress-bar"></div>
+
+      <!-- UI Layer -->
+      <div id="ui-layer">
+         <nav id="navbar">
+            <a href="#" class="nav-logo pointer-events-auto">
+               <svg
+                  width="24"
+                  height="24"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  xmlns="http://www.w3.org/2000/svg"
+               >
+                  <rect x="2" y="2" width="20" height="20" rx="6" stroke="white" stroke-width="2" />
+                  <path
+                     d="M7 12L10 15L17 8"
+                     stroke="#00E088"
+                     stroke-width="2"
+                     stroke-linecap="round"
+                     stroke-linejoin="round"
+                  />
+               </svg>
+               TYCN
+            </a>
+            <div class="nav-links pointer-events-auto">
+               <a href="#products" class="nav-link">Products</a>
+               <a href="#how-it-works" class="nav-link">How it works</a>
+               <a href="#security" class="nav-link">Security</a>
+               <a href="#faq" class="nav-link">FAQ</a>
+            </div>
+            <div style="display: flex; gap: 1rem" class="pointer-events-auto">
+               <a href="#" class="btn btn-secondary">Watch demo</a>
+               <a href="#" class="btn btn-primary">Start</a>
+            </div>
+         </nav>
+
+         <main>
+            <!-- HERO -->
+            <section class="hero-section container" id="hero">
+               <div class="hero-content pointer-events-auto">
+                  <h1 class="hero-title">Deposit once.<br />Trade anything.<br />One click.</h1>
+                  <p class="hero-subhead">
+                     Stocks, crypto, real estate, gold, oil, ETFs, indices—one balance, one app. No
+                     bridging. No headaches.
+                  </p>
+
+                  <div style="display: flex; gap: 1rem; flex-wrap: wrap">
+                     <a href="#products" class="btn btn-accent">Get Tycn Access</a>
+                     <a href="#how-it-works" class="btn btn-secondary">How it works</a>
+                  </div>
+
+                  <div class="trusted-bar">
+                     <span class="trusted-logo">Integrations:</span>
+                     <span class="trusted-logo">TradingView</span>
+                     <span class="trusted-logo">Parcel</span>
+                     <span class="trusted-logo">WalletConnect</span>
+                     <span class="trusted-logo">Drift</span>
+                  </div>
+               </div>
+            </section>
+
+            <!-- PRODUCT SHELF -->
+            <section id="products" class="container">
+               <div class="shelf-container">
+                  <div class="shelf-controls pointer-events-auto">
+                     <h2 class="section-title">Everything in one place.</h2>
+                     <div class="shelf-btn active" data-asset="stocks">
+                        <h3>Stocks</h3>
+                        <span>Buy Apple, Tesla. 50x leverage where supported.</span>
+                     </div>
+                     <div class="shelf-btn" data-asset="crypto">
+                        <h3>Crypto</h3>
+                        <span>Spot + perps. SOL, ETH, BTC. One click.</span>
+                     </div>
+                     <div class="shelf-btn" data-asset="realestate">
+                        <h3>Real Estate</h3>
+                        <span>Buy 10 sq ft of a home index via Parcel.</span>
+                     </div>
+                     <div class="shelf-btn" data-asset="commodities">
+                        <h3>Commodities</h3>
+                        <span>Gold, Oil, Silver. Real assets, zero storage fees.</span>
+                     </div>
+                  </div>
+                  <!-- Right side is left open for the 3D element to move into view -->
+               </div>
+            </section>
+
+            <!-- TERMINAL PREVIEW -->
+            <section id="terminal" class="container">
+               <div style="width: 100%">
+                  <div style="text-align: center; margin-bottom: 3rem">
+                     <h2 class="section-title">Pro power. Beginner ease.</h2>
+                     <p>A unified terminal for every asset class.</p>
+                  </div>
+
+                  <div class="terminal-card pointer-events-auto">
+                     <div class="terminal-sidebar">
+                        <div
+                           style="
+                              color: #666;
+                              font-size: 0.8rem;
+                              margin-bottom: 1rem;
+                              text-transform: uppercase;
+                           "
+                        >
+                           Watchlist
+                        </div>
+                        <div class="watchlist-item">
+                           <div>
+                              <div class="ticker">AAPL</div>
+                              <div style="font-size: 0.8rem; color: #666">Apple Inc.</div>
+                           </div>
+                           <div class="price up">+1.2%</div>
+                        </div>
+                        <div class="watchlist-item">
+                           <div>
+                              <div class="ticker">SOL</div>
+                              <div style="font-size: 0.8rem; color: #666">Solana</div>
+                           </div>
+                           <div class="price up">+4.5%</div>
+                        </div>
+                        <div class="watchlist-item">
+                           <div>
+                              <div class="ticker">XAU</div>
+                              <div style="font-size: 0.8rem; color: #666">Gold</div>
+                           </div>
+                           <div class="price down">-0.2%</div>
+                        </div>
+                        <div class="watchlist-item">
+                           <div>
+                              <div class="ticker">MIA</div>
+                              <div style="font-size: 0.8rem; color: #666">Miami Real Estate</div>
+                           </div>
+                           <div class="price up">+0.8%</div>
+                        </div>
+                     </div>
+
+                     <div class="terminal-main">
+                        <div
+                           style="
+                              display: flex;
+                              justify-content: space-between;
+                              align-items: center;
+                           "
+                        >
+                           <h3 style="font-size: 1.5rem">
+                              AAPL
+                              <span style="font-size: 1rem; color: #666; font-weight: 400"
+                                 >$182.40</span
+                              >
+                           </h3>
+                           <div style="display: flex; gap: 0.5rem">
+                              <span class="chip">1H</span>
+                              <span class="chip active">1D</span>
+                              <span class="chip">1W</span>
+                           </div>
+                        </div>
+                        <div class="chart-placeholder">
+                           <!-- SVG Line Chart -->
+                           <svg
+                              width="100%"
+                              height="100%"
+                              viewBox="0 0 400 200"
+                              preserveAspectRatio="none"
+                           >
+                              <path
+                                 d="M0,150 C50,150 50,100 100,120 C150,140 150,80 200,90 C250,100 250,40 300,50 C350,60 350,10 400,20"
+                                 fill="none"
+                                 stroke="#00E088"
+                                 stroke-width="2"
+                                 vector-effect="non-scaling-stroke"
+                              />
+                              <defs>
+                                 <linearGradient id="grad" x1="0%" y1="0%" x2="0%" y2="100%">
+                                    <stop
+                                       offset="0%"
+                                       style="stop-color: rgba(0, 224, 136, 0.2); stop-opacity: 1"
+                                    />
+                                    <stop
+                                       offset="100%"
+                                       style="stop-color: rgba(0, 224, 136, 0); stop-opacity: 1"
+                                    />
+                                 </linearGradient>
+                              </defs>
+                              <path
+                                 d="M0,150 C50,150 50,100 100,120 C150,140 150,80 200,90 C250,100 250,40 300,50 C350,60 350,10 400,20 L400,200 L0,200 Z"
+                                 fill="url(#grad)"
+                                 stroke="none"
+                              />
+                           </svg>
+                        </div>
+                     </div>
+
+                     <div class="terminal-actions">
+                        <div class="input-group">
+                           <label>Amount (USD)</label>
+                           <input type="number" class="input-box" value="1000" />
+                        </div>
+                        <div class="input-group">
+                           <label>Leverage</label>
+                           <div style="display: flex; gap: 0.5rem">
+                              <span class="chip active">1x</span>
+                              <span class="chip">2x</span>
+                              <span class="chip">5x</span>
+                           </div>
+                        </div>
+                        <button
+                           class="btn btn-accent"
+                           style="width: 100%; justify-content: center"
+                           id="buy-btn"
+                        >
+                           Buy AAPL
+                        </button>
+                     </div>
+                  </div>
+               </div>
+            </section>
+
+            <!-- ONE BALANCE -->
+            <section
+               id="portfolio"
+               class="container"
+               style="flex-direction: column; justify-content: center"
+            >
+               <div class="portfolio-display pointer-events-auto">
+                  <div class="balance-label">Total Portfolio Balance</div>
+                  <div class="balance" id="count-up">$0.00</div>
+                  <p>One view for every asset you own.</p>
+
+                  <div class="chip-container">
+                     <div class="chip active">All</div>
+                     <div class="chip">Stocks 40%</div>
+                     <div class="chip">Crypto 30%</div>
+                     <div class="chip">Real Estate 20%</div>
+                     <div class="chip">Cash 10%</div>
+                  </div>
+
+                  <div style="margin-top: 2rem">
+                     <button class="btn btn-secondary">Rebalance Portfolio</button>
+                  </div>
+               </div>
+            </section>
+
+            <!-- HOW IT WORKS -->
+            <section
+               id="how-it-works"
+               class="container"
+               style="flex-direction: column; align-items: flex-start"
+            >
+               <h2 class="section-title">Start in seconds.</h2>
+               <div class="steps-grid pointer-events-auto">
+                  <div class="step-card">
+                     <div class="step-num">1</div>
+                     <h3>Deposit</h3>
+                     <p style="margin-top: 0.5rem">
+                        Send ETH, SOL, or USDC. We automatically create your unified trading
+                        account.
+                     </p>
+                  </div>
+                  <div class="step-card">
+                     <div class="step-num">2</div>
+                     <h3>Activate</h3>
+                     <p style="margin-top: 0.5rem">
+                        Sign one permission to enable instant trades. No repeated wallet popups.
+                     </p>
+                  </div>
+                  <div class="step-card">
+                     <div class="step-num">3</div>
+                     <h3>Trade</h3>
+                     <p style="margin-top: 0.5rem">
+                        Access global markets instantly. Click buy, and you own it.
+                     </p>
+                     <div
+                        style="
+                           margin-top: 1rem;
+                           font-size: 0.85rem;
+                           color: #555;
+                           cursor: pointer;
+                           text-decoration: underline;
+                        "
+                        onclick="document.getElementById('tech-details').classList.toggle('open')"
+                     >
+                        How does it work? (Advanced)
+                     </div>
+                     <div id="tech-details" class="hidden-details">
+                        <p style="font-size: 0.8rem; color: #666; margin-top: 0.5rem">
+                           Tycn uses account abstraction to map your wallet to a cross-chain smart
+                           account, routing trades via optimal liquidity venues (DEXs/CEXs)
+                           automatically.
+                        </p>
+                     </div>
+                  </div>
+               </div>
+            </section>
+
+            <!-- SECURITY / FAQ -->
+            <section id="security" class="container">
+               <div style="width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 4rem">
+                  <div class="pointer-events-auto">
+                     <h2 class="section-title">Your keys.<br />Your control.</h2>
+                     <p>
+                        Tycn is non-custodial technology. We never hold your funds. You approve
+                        every withdrawal.
+                     </p>
+                     <ul style="margin-top: 2rem; list-style: none">
+                        <li
+                           style="
+                              margin-bottom: 1rem;
+                              display: flex;
+                              align-items: center;
+                              gap: 0.5rem;
+                           "
+                        >
+                           <div
+                              style="
+                                 width: 8px;
+                                 height: 8px;
+                                 background: var(--accent-green);
+                                 border-radius: 50%;
+                              "
+                           ></div>
+                           Audited smart contracts
+                        </li>
+                        <li
+                           style="
+                              margin-bottom: 1rem;
+                              display: flex;
+                              align-items: center;
+                              gap: 0.5rem;
+                           "
+                        >
+                           <div
+                              style="
+                                 width: 8px;
+                                 height: 8px;
+                                 background: var(--accent-green);
+                                 border-radius: 50%;
+                              "
+                           ></div>
+                           Revoke permissions anytime
+                        </li>
+                        <li style="display: flex; align-items: center; gap: 0.5rem">
+                           <div
+                              style="
+                                 width: 8px;
+                                 height: 8px;
+                                 background: var(--accent-green);
+                                 border-radius: 50%;
+                              "
+                           ></div>
+                           Clear fee transparency
+                        </li>
+                     </ul>
+                  </div>
+                  <div class="pointer-events-auto">
+                     <h3 style="margin-bottom: 1.5rem; color: white">Common Questions</h3>
+                     <div style="display: flex; flex-direction: column; gap: 1.5rem">
+                        <div>
+                           <h4 style="color: white; margin-bottom: 0.5rem">
+                              Do I need to bridge funds?
+                           </h4>
+                           <p style="font-size: 0.9rem">
+                              No. Deposit on your preferred chain (Solana, Ethereum, Base, etc.) and
+                              Tycn handles the routing.
+                           </p>
+                        </div>
+                        <div>
+                           <h4 style="color: white; margin-bottom: 0.5rem">Is leverage risky?</h4>
+                           <p style="font-size: 0.9rem">
+                              Yes. Trading with leverage involves significant risk of loss. Only
+                              trade what you can afford to lose.
+                           </p>
+                        </div>
+                        <div>
+                           <h4 style="color: white; margin-bottom: 0.5rem">Can I start small?</h4>
+                           <p style="font-size: 0.9rem">
+                              Yes. Tycn supports fractional assets. Buy $5 of Amazon or $1 of Gold.
+                           </p>
+                        </div>
+                     </div>
+                  </div>
+               </div>
+            </section>
+
+            <!-- FINAL CTA -->
+            <section
+               style="min-height: 50vh; text-align: center; justify-content: center"
+               class="container"
+            >
+               <div class="pointer-events-auto">
+                  <h2 class="hero-title" style="font-size: 4rem">
+                     One balance.<br />Infinite possibilities.
+                  </h2>
+                  <div style="margin-top: 2rem">
+                     <a
+                        href="#"
+                        class="btn btn-accent"
+                        style="padding: 1rem 2.5rem; font-size: 1.2rem"
+                        >Start Trading</a
+                     >
+                  </div>
+               </div>
+            </section>
+         </main>
+
+         <footer>
+            <div class="container">
+               <div style="margin-bottom: 2rem; opacity: 0.5">TYCN</div>
+               <p class="legal-text">
+                  Tycn is a technology provider, not a bank or registered exchange. Trading digital
+                  assets, stocks, and commodities involves risk.
+                  <br /><br />
+                  Partnerships: Integration with TradingView for charts, Parcel for real estate
+                  data, and Drift for liquidity. All trademarks belong to their respective owners.
+                  <br />
+                  &copy; 2025 Tycn Labs.
+               </p>
+            </div>
+         </footer>
+      </div>
+
+      <!-- Scripts -->
+      <!-- Import Maps for Three.js & Cannon -->
+      <script type="importmap">
+         {
+            "imports": {
+               "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+               "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
+               "cannon-es": "https://unpkg.com/cannon-es@0.20.0/dist/cannon-es.js"
+            }
+         }
+      </script>
+      <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.4/gsap.min.js"></script>
+      <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.4/ScrollTrigger.min.js"></script>
+
+      <script type="module">
+         import * as THREE from 'three';
+         import * as CANNON from 'cannon-es';
+
+         // --- 1. CONFIG & SETUP ---
+         const config = {
+            colors: {
+               bg: 0x050505,
+               gold: 0xffd700,
+               stock: 0xffffff,
+               oil: 0x111111,
+               crypto: 0x00e088,
+               realestate: 0x3b82f6,
+            },
+         };
+
+         let scene, camera, renderer, world;
+         let timeStep = 1 / 60;
+         let bodies = [],
+            meshes = [];
+         let mouse = new THREE.Vector2();
+         let targetPos = new THREE.Vector3(0, 0, 0);
+
+         // The Main "Tycn Asset Core"
+         let coreMesh, coreBody;
+         let orbitingMeshes = [];
+
+         function init() {
+            // Scene Setup
+            const container = document.getElementById('canvas-container');
+            scene = new THREE.Scene();
+            scene.fog = new THREE.FogExp2(config.colors.bg, 0.05);
+            scene.background = new THREE.Color(config.colors.bg);
+
+            camera = new THREE.PerspectiveCamera(
+               45,
+               window.innerWidth / window.innerHeight,
+               0.1,
+               100
+            );
+            camera.position.set(0, 0, 12);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            container.appendChild(renderer.domElement);
+
+            // Physics Setup
+            world = new CANNON.World();
+            world.gravity.set(0, -2, 0); // Gentle gravity
+            world.broadphase = new CANNON.NaiveBroadphase();
+            world.solver.iterations = 10;
+
+            // Lighting
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.4);
+            scene.add(ambientLight);
+
+            const dirLight = new THREE.DirectionalLight(0xffffff, 1);
+            dirLight.position.set(5, 10, 7);
+            dirLight.castShadow = true;
+            dirLight.shadow.mapSize.width = 1024;
+            dirLight.shadow.mapSize.height = 1024;
+            scene.add(dirLight);
+
+            const spotLight = new THREE.SpotLight(config.colors.crypto, 10);
+            spotLight.position.set(-5, 5, 0);
+            spotLight.angle = Math.PI / 4;
+            spotLight.penumbra = 0.5;
+            scene.add(spotLight);
+
+            createObjects();
+            initScrollTrigger();
+            setupEventListeners();
+            animate();
+         }
+
+         // --- 2. OBJECT CREATION ---
+         function createObjects() {
+            // 1. The Core (Represents the user's unified balance)
+            const coreGeo = new THREE.IcosahedronGeometry(1.5, 1);
+            const coreMat = new THREE.MeshStandardMaterial({
+               color: 0x222222,
+               roughness: 0.2,
+               metalness: 0.8,
+               emissive: 0x000000,
+            });
+            coreMesh = new THREE.Mesh(coreGeo, coreMat);
+            coreMesh.castShadow = true;
+            coreMesh.receiveShadow = true;
+            scene.add(coreMesh);
+
+            // Physics Body for Core (Kinematic initially to control with scroll)
+            const coreShape = new CANNON.Sphere(1.5);
+            coreBody = new CANNON.Body({ mass: 0 }); // Mass 0 = Static/Kinematic
+            coreBody.addShape(coreShape);
+            coreBody.position.set(0, 0, 0);
+            world.addBody(coreBody);
+
+            // 2. Orbiting Particles (Representing market noise/assets)
+            const particleGeo = new THREE.BoxGeometry(0.2, 0.2, 0.2);
+            const particleMat = new THREE.MeshStandardMaterial({ color: 0x444444 });
+
+            for (let i = 0; i < 30; i++) {
+               const mesh = new THREE.Mesh(particleGeo, particleMat);
+               mesh.position.set(
+                  (Math.random() - 0.5) * 10,
+                  (Math.random() - 0.5) * 10,
+                  (Math.random() - 0.5) * 5
+               );
+               scene.add(mesh);
+               orbitingMeshes.push({
+                  mesh: mesh,
+                  speed: Math.random() * 0.02 + 0.01,
+                  radius: 3 + Math.random() * 3,
+                  angle: Math.random() * Math.PI * 2,
+                  yOffset: (Math.random() - 0.5) * 4,
+               });
+            }
+         }
+
+         // --- 3. ANIMATION LOOP ---
+         function animate() {
+            requestAnimationFrame(animate);
+
+            // Physics Step
+            world.step(timeStep);
+
+            // Sync Core
+            // We manually control the core position via GSAP/Scroll, but we let it rotate slightly based on physics/time
+            coreMesh.position.copy(coreBody.position);
+            coreMesh.quaternion.copy(coreBody.quaternion);
+
+            // Subtle idle rotation
+            coreMesh.rotation.y += 0.005;
+            coreMesh.rotation.z += 0.002;
+
+            // Animate Particles
+            orbitingMeshes.forEach((p) => {
+               p.angle += p.speed;
+               p.mesh.position.x = Math.cos(p.angle) * p.radius + coreMesh.position.x;
+               p.mesh.position.z = Math.sin(p.angle) * p.radius + coreMesh.position.z;
+               p.mesh.position.y = p.yOffset + coreMesh.position.y + Math.sin(timeStep * 5) * 0.5;
+               p.mesh.rotation.x += 0.01;
+               p.mesh.rotation.y += 0.01;
+            });
+
+            // Mouse Interaction (Parallax)
+            camera.position.x += (mouse.x * 0.5 - camera.position.x) * 0.05;
+            camera.position.y += (mouse.y * 0.5 - camera.position.y) * 0.05;
+            camera.lookAt(scene.position);
+
+            renderer.render(scene, camera);
+         }
+
+         // --- 4. SCROLL & INTERACTION LOGIC ---
+         function initScrollTrigger() {
+            gsap.registerPlugin(ScrollTrigger);
+
+            // Initial Position
+            coreBody.position.set(2.5, 0, 0); // Start offset to right
+
+            // Mobile check for positioning
+            if (window.innerWidth < 768) {
+               coreBody.position.set(0, 2, -2);
+            }
+
+            // SECTION 1: HERO -> PRODUCTS
+            // Move core from right to left (or center)
+            gsap.to(coreBody.position, {
+               x: window.innerWidth < 900 ? 0 : -3,
+               y: 0,
+               z: 2,
+               scrollTrigger: {
+                  trigger: '#products',
+                  start: 'top bottom',
+                  end: 'top center',
+                  scrub: 1,
+               },
+            });
+
+            // SECTION 2: PRODUCTS -> TERMINAL
+            // Move core away and down
+            gsap.to(coreBody.position, {
+               x: 0,
+               y: -5,
+               z: -5,
+               scrollTrigger: {
+                  trigger: '#terminal',
+                  start: 'top bottom',
+                  end: 'center center',
+                  scrub: 1,
+               },
+            });
+
+            // SECTION 3: TERMINAL -> PORTFOLIO
+            // Bring core back center, make it pulsate/grow
+            gsap.to(coreBody.position, {
+               x: 0,
+               y: 0,
+               z: 0,
+               scrollTrigger: {
+                  trigger: '#portfolio',
+                  start: 'top bottom',
+                  end: 'center center',
+                  scrub: 1,
+                  onEnter: () => startCountUp(),
+               },
+            });
+         }
+
+         // --- 5. UI INTERACTIONS ---
+
+         // Product Tabs
+         const shelfBtns = document.querySelectorAll('.shelf-btn');
+         shelfBtns.forEach((btn) => {
+            btn.addEventListener('click', () => {
+               // UI Update
+               shelfBtns.forEach((b) => b.classList.remove('active'));
+               btn.classList.add('active');
+
+               // 3D Update - Morph Material/Color
+               const assetType = btn.dataset.asset;
+               let targetColor, targetRoughness, targetMetalness;
+
+               switch (assetType) {
+                  case 'stocks':
+                     targetColor = config.colors.stock;
+                     targetRoughness = 0.5;
+                     targetMetalness = 0.1;
+                     break;
+                  case 'crypto':
+                     targetColor = config.colors.crypto;
+                     targetRoughness = 0.2;
+                     targetMetalness = 0.8;
+                     break;
+                  case 'commodities':
+                     targetColor = config.colors.gold;
+                     targetRoughness = 0.1;
+                     targetMetalness = 1.0;
+                     break;
+                  case 'realestate':
+                     targetColor = config.colors.realestate;
+                     targetRoughness = 0.8;
+                     targetMetalness = 0.0;
+                     break;
+               }
+
+               gsap.to(coreMesh.material.color, {
+                  r: new THREE.Color(targetColor).r,
+                  g: new THREE.Color(targetColor).g,
+                  b: new THREE.Color(targetColor).b,
+                  duration: 0.5,
+               });
+
+               // Add a little physics "bump"
+               gsap.to(coreMesh.scale, {
+                  x: 1.2,
+                  y: 1.2,
+                  z: 1.2,
+                  duration: 0.1,
+                  yoyo: true,
+                  repeat: 1,
+               });
+            });
+         });
+
+         // Portfolio Count Up
+         let counted = false;
+         function startCountUp() {
+            if (counted) return;
+            const el = document.getElementById('count-up');
+            const target = 142050.55;
+            const duration = 2; // seconds
+
+            let obj = { val: 0 };
+            gsap.to(obj, {
+               val: target,
+               duration: duration,
+               ease: 'power2.out',
+               onUpdate: () => {
+                  el.innerText =
+                     '$' +
+                     obj.val.toLocaleString('en-US', {
+                        minimumFractionDigits: 2,
+                        maximumFractionDigits: 2,
+                     });
+               },
+            });
+            counted = true;
+         }
+
+         // Buy Button Interaction
+         document.getElementById('buy-btn').addEventListener('click', function () {
+            const btn = this;
+            const originalText = btn.innerText;
+            btn.innerText = 'Order Filled!';
+            btn.style.backgroundColor = 'white';
+            btn.style.color = 'black';
+
+            // Reset after delay
+            setTimeout(() => {
+               btn.innerText = originalText;
+               btn.style.backgroundColor = '';
+               btn.style.color = '';
+            }, 2000);
+         });
+
+         // Setup Event Listeners
+         function setupEventListeners() {
+            window.addEventListener('resize', onWindowResize, false);
+            window.addEventListener('mousemove', onMouseMove, false);
+            window.addEventListener('scroll', () => {
+               const winScroll = document.body.scrollTop || document.documentElement.scrollTop;
+               const height =
+                  document.documentElement.scrollHeight - document.documentElement.clientHeight;
+               const scrolled = (winScroll / height) * 100;
+               document.getElementById('progress-bar').style.width = scrolled + '%';
+
+               // Navbar glass effect
+               const nav = document.getElementById('navbar');
+               if (window.scrollY > 50) nav.classList.add('scrolled');
+               else nav.classList.remove('scrolled');
+            });
+         }
+
+         function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+
+            // Adjust core position for mobile on resize
+            if (window.innerWidth < 768) {
+               coreBody.position.set(0, 2, -2);
+            }
+         }
+
+         function onMouseMove(event) {
+            mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
+            mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
+         }
+
+         // Initialize App
+         init();
+      </script>
+   </body>
+</html>

@@ -1,0 +1,42 @@
+{
+  "asOf": "2026-01-05T03:33:49.237Z",
+  "source": "parcl-v3",
+  "markets": [
+    {
+      "id": 1,
+      "symbol": "NY-NYC",
+      "name": "New York",
+      "pricePerSqFt": 580.72
+    },
+    {
+      "id": 3,
+      "symbol": "CA-SF",
+      "name": "San Francisco",
+      "pricePerSqFt": 902.64
+    },
+    {
+      "id": 4,
+      "symbol": "TX-AUS",
+      "name": "Austin",
+      "pricePerSqFt": 256.06
+    },
+    {
+      "id": 7,
+      "symbol": "CA-LA",
+      "name": "Los Angeles",
+      "pricePerSqFt": 601.37
+    },
+    {
+      "id": 6,
+      "symbol": "NY-BRK",
+      "name": "Brooklyn",
+      "pricePerSqFt": 627.49
+    },
+    {
+      "id": 15,
+      "symbol": "FL-MIA",
+      "name": "Miami",
+      "pricePerSqFt": 533.42
+    }
+  ]
+}
